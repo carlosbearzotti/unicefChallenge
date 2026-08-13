@@ -1,0 +1,13 @@
+{
+  "semi": true,
+  "singleQuote": false,
+  "printWidth": 100,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "overrides": [
+    {
+      "files": ["contracts/**/*.sol"],
+      "options": { "tabWidth": 4 }
+    }
+  ]
+}

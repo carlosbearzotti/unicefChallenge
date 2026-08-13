@@ -1,0 +1,28 @@
+node_modules/
+cache/
+coverage/
+types/
+.env
+*.log
+artifacts/
+deployments/
+
+# build artifacts (Go, testes)
+*.exe
+*.out
+*.test
+*.prof
+coverage.out
+
+# arquivos temporários
+*.tmp
+*.bak
+*~
+
+# IDE e SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+acessos.txt

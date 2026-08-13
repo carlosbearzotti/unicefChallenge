@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: educachain-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: educachain
+    ports:
+      - "5432:5432"
+    volumes:
+      - educachain-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d educachain"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  educachain-pgdata:

@@ -1,0 +1,39 @@
+{
+  "name": "unicefchallenge",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "EducaChain - infraestrutura blockchain para controle de qualidade do ensino e incentivos a formacao dos alunos",
+  "main": "index.js",
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat build",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "start:frontend": "node scripts/serve-frontend.js",
+    "test:gas": "node scripts/test-gas.js",
+    "smoke": "node scripts/smoke-frontend.js",
+    "smoke:web2": "node scripts/smoke-web2.js",
+    "format": "prettier --write --ignore-unknown \"**/*.{js,json,md}\" \"!node_modules/**\" \"!artifacts/**\" \"!cache/**\" \"!frontend/abi.js\"",
+    "format:check": "prettier --check --ignore-unknown \"**/*.{js,json,md}\" \"!node_modules/**\" \"!artifacts/**\" \"!cache/**\" \"!frontend/abi.js\""
+  },
+  "keywords": [
+    "blockchain",
+    "educacao",
+    "unicef",
+    "certificacao",
+    "onchain"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^3.0.7",
+    "prettier": "^3.9.6"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  },
+  "overrides": {
+    "diff": "^9.0.0",
+    "serialize-javascript": "^7.1.0"
+  }
+}

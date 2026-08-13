@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EducaChain — Qualidade de ensino e incentivos onchain</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- PORTAL DE ENTRADA (login obrigatório) -->
+    <div id="loginGate" class="login-gate">
+      <div class="login-box">
+        <div class="brand">
+          <div class="logo">EC</div>
+          <div>
+            <h1>EducaChain</h1>
+            <p>Transparência, qualidade de ensino e incentivos onchain</p>
+          </div>
+        </div>
+        <span id="web2BackendStatus" class="pill">verificando backend…</span>
+
+        <h3>Entrar na plataforma</h3>
+        <p class="muted">
+          A jornada acadêmica (turmas, atividades, notas e saldo EDU) é off-chain; a liquidação de
+          EDU ocorre on-chain via <code>grantEdu</code> da Diretoria, com identidade ERC-3643.
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Entrar</h3>
+            <form id="web2LoginForm" class="stack">
+              <input type="email" id="web2LoginEmail" placeholder="email" required />
+              <input type="password" id="web2LoginPass" placeholder="senha" required />
+              <button type="submit" class="btn primary">Entrar</button>
+            </form>
+          </div>
+          <div id="web2BootstrapCard" class="card">
+            <h3>Criar conta <span class="role-tag">diretor(a)</span></h3>
+            <p class="muted">
+              Somente o primeiro registro sem token é aceito (bootstrap). Depois, apenas a Diretoria
+              cria usuários.
+            </p>
+            <form id="web2BootstrapForm" class="stack">
+              <input type="text" id="web2BootstrapName" placeholder="nome" required />
+              <input type="email" id="web2BootstrapEmail" placeholder="email" required />
+              <input type="password" id="web2BootstrapPass" placeholder="senha (mín. 8)" required />
+              <button type="submit" class="btn primary">Criar Diretoria</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">EC</div>
+        <div>
+          <h1>EducaChain</h1>
+          <p>Transparência, qualidade de ensino e incentivos onchain</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="realUserName" class="pill real-only"></span>
+        <span id="realUserRole" class="pill violet real-only"></span>
+        <div class="wallet-select demo-only">
+          <label for="wallet">Carteira</label>
+          <select id="wallet"></select>
+        </div>
+        <button id="resetBtn" class="btn ghost demo-only">Reiniciar demo</button>
+        <button id="web2LogoutTop" class="btn ghost real-only">Sair</button>
+      </div>
+    </header>
+
+    <nav id="tabBar" class="tabs"></nav>
+    <nav id="demoTabBar" class="tabs">
+      <button data-tab="plataforma" class="tab active">Plataforma</button>
+      <button data-tab="dashboard" class="tab">Demo onchain</button>
+      <button data-tab="gestao" class="tab">Gestão (Escola)</button>
+      <button data-tab="trilha" class="tab">Minha Trilha</button>
+      <button data-tab="qualidade" class="tab">Qualidade</button>
+      <button data-tab="certificados" class="tab">Certificados</button>
+      <button data-tab="edu" class="tab">Incentivos EDU</button>
+      <button data-tab="auditoria" class="tab">Auditoria</button>
+      <button data-tab="ledger" class="tab">Ledger Público</button>
+    </nav>
+
+    <main>
+      <!-- PLATAFORMA WEB2 (requer backend em :3000) -->
+      <section id="tab-plataforma" class="panel">
+        <div class="card">
+          <h3>Plataforma Web2 — autenticação por email e senha</h3>
+          <p class="muted">
+            A jornada acadêmica (turmas, atividades, notas e saldo EDU) é off-chain; a liquidação de
+            EDU ocorre on-chain via <code>grantEdu</code> da Diretoria, com identidade ERC-3643.
+          </p>
+          <span id="web2BackendStatusPlataforma" class="pill">verificando backend…</span>
+        </div>
+
+        <div id="web2LoggedIn" class="hidden">
+          <div class="card">
+            <div class="row">
+              <div>
+                <strong id="web2UserName"></strong>
+                <span id="web2UserRole" class="pill"></span>
+              </div>
+              <button id="web2Logout" class="btn ghost">Sair</button>
+            </div>
+          </div>
+
+          <!-- Diretor: gestão de usuários, turmas, ranking e Web3 -->
+          <div id="web2PanelDirector" class="hidden">
+            <div id="web2ViewDirectorOverview" class="web2-view">
+              <div class="card">
+                <h3>Visão geral</h3>
+                <span id="web2BackendStatusPlataforma" class="pill">verificando backend…</span>
+              </div>
+              <div class="card">
+                <h3>Ranking de XP e ciclos</h3>
+                <p class="muted">
+                  A cada fechamento de ciclo, os 5 primeiros do ranking recebem crédito de EDU
+                  (<code>CYCLE_REWARD_PER_WINNER</code>). O XP pode ser zerado iniciando nova
+                  temporada.
+                </p>
+                <div id="web2RankingList"></div>
+                <button id="web2CycleClose" class="btn primary">Fechar ciclo (Top 5)</button>
+              </div>
+            </div>
+
+            <div id="web2ViewDirectorCourses" class="web2-view hidden">
+              <div class="grid-2">
+                <div class="card">
+                  <h3>Criar turma</h3>
+                  <form id="web2CreateCourseForm" class="stack">
+                    <input
+                      type="text"
+                      id="web2CourseTitle"
+                      placeholder="Título da turma"
+                      required
+                    />
+                    <input type="text" id="web2CourseDesc" placeholder="Descrição" />
+                    <button type="submit" class="btn primary">Criar turma</button>
+                  </form>
+                </div>
+                <div class="card">
+                  <h3>Matricular usuário</h3>
+                  <form id="web2EnrollForm" class="row">
+                    <select id="web2EnrollCourse"></select>
+                    <input type="text" id="web2EnrollUser" placeholder="user_id (UUID)" required />
+                    <select id="web2EnrollRole">
+                      <option value="STUDENT">Aluno(a)</option>
+                      <option value="TEACHER">Professor(a)</option>
+                    </select>
+                    <button type="submit" class="btn primary">Matricular</button>
+                  </form>
+                </div>
+              </div>
+              <div class="card">
+                <h3>Turmas</h3>
+                <div id="web2DirectorCourses"></div>
+              </div>
+            </div>
+
+            <div id="web2ViewDirectorUsers" class="web2-view hidden">
+              <div class="grid-2">
+                <div class="card">
+                  <h3>Criar usuário</h3>
+                  <form id="web2CreateUserForm" class="stack">
+                    <input type="text" id="web2UserNameInput" placeholder="nome" required />
+                    <input type="email" id="web2UserEmailInput" placeholder="email" required />
+                    <input
+                      type="password"
+                      id="web2UserPassInput"
+                      placeholder="senha (mín. 8)"
+                      required
+                    />
+                    <select id="web2UserRoleInput">
+                      <option value="DIRECTOR">Diretor(a)</option>
+                      <option value="TEACHER">Professor(a)</option>
+                      <option value="STUDENT">Aluno(a)</option>
+                    </select>
+                    <button type="submit" class="btn primary">Criar usuário</button>
+                  </form>
+                </div>
+                <div class="card">
+                  <h3>Usuários</h3>
+                  <div id="web2UsersList"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="web2ViewDirectorIdentity" class="web2-view hidden">
+              <div class="card">
+                <h3>Identidade ERC-3643 (onboarding)</h3>
+                <p class="muted">
+                  Deploya o ONCHAINID, emite claims da Diretoria e registra no IdentityRegistry —
+                  habilitando o resgate de EDU do aluno.
+                </p>
+                <form id="web2IdentityForm" class="row">
+                  <input type="text" id="web2IdentityUser" placeholder="user_id (UUID)" required />
+                  <button type="submit" id="web2IdentitySubmit" class="btn primary">
+                    Registrar identidade
+                  </button>
+                </form>
+                <div id="web2IdentityList"></div>
+              </div>
+            </div>
+
+            <div id="web2ViewDirectorToken" class="web2-view hidden">
+              <div class="card">
+                <h3>Gestão do token EDU</h3>
+                <p class="muted">
+                  Pausa de emergência e retomada do EduToken (transações bloqueadas enquanto
+                  pausado).
+                </p>
+                <div class="row">
+                  <button type="button" id="web2TokenPause" class="btn">Pausar token</button>
+                  <button type="button" id="web2TokenUnpause" class="btn">Retomar token</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="web2ViewDirectorAudit" class="web2-view hidden">
+              <div class="card">
+                <h3>Auditoria</h3>
+                <div id="web2AuditList"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Professor: registra conquistas (oráculo de XP) -->
+          <div id="web2PanelTeacher" class="hidden">
+            <div id="web2ViewTeacherAchievements" class="web2-view">
+              <div class="card">
+                <h3>Registrar conquista (XP)</h3>
+                <p class="muted">
+                  O professor apenas informa: "Aluno X concluiu a tarefa Y e ganhou Z XP". O aluno
+                  não envia arquivos — ele só visualiza e resgata.
+                </p>
+                <form id="web2CreateAchievementForm" class="stack">
+                  <select id="web2AchStudent" required></select>
+                  <select id="web2AchCourse"></select>
+                  <input
+                    type="text"
+                    id="web2AchTitle"
+                    placeholder="Título da conquista (ex.: Prova de Algebra)"
+                    required
+                  />
+                  <input
+                    type="number"
+                    id="web2AchXp"
+                    placeholder="XP (ex.: 100)"
+                    min="1"
+                    required
+                  />
+                  <button type="submit" class="btn primary">Registrar conquista</button>
+                </form>
+              </div>
+              <div class="card">
+                <h3>Conquistas registradas</h3>
+                <div id="web2TeacherAchievements"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Aluno: painel espectador + resgate -->
+          <div id="web2PanelStudent" class="hidden">
+            <div id="web2ViewStudentDashboard" class="web2-view">
+              <div class="grid-2">
+                <div class="card">
+                  <h3>Meu XP</h3>
+                  <div id="web2Xp" class="big-number">0</div>
+                  <p class="muted">
+                    Posição no ranking: <span id="web2XpPosition" class="pill">—</span>
+                  </p>
+                </div>
+                <div class="card">
+                  <h3>Saldo pendente de EDU</h3>
+                  <div id="web2Balance" class="big-number">0,00 EDU</div>
+                  <p class="muted">Crédito do Top 5 liberado no fechamento do ciclo.</p>
+                </div>
+              </div>
+              <div class="card">
+                <h3>Minhas conquistas</h3>
+                <div id="web2AchievementsCards"></div>
+              </div>
+              <div class="card">
+                <h3>Histórico de prêmios (ciclos)</h3>
+                <div id="web2RewardsList"></div>
+              </div>
+            </div>
+
+            <div id="web2ViewStudentRedeem" class="web2-view hidden">
+              <div class="card">
+                <h3>Resgatar Moedas</h3>
+                <button id="web2Withdraw" class="btn primary" disabled>Resgatar Moedas</button>
+                <p id="web2WithdrawHint" class="muted"></p>
+              </div>
+              <div class="card">
+                <h3>Vincular carteira (para resgate)</h3>
+                <p class="muted">
+                  Solicite um desafio, assine com sua carteira (EIP-191) e envie a assinatura.
+                </p>
+                <form id="web2LinkWalletForm" class="stack">
+                  <input
+                    type="text"
+                    id="web2WalletAddr"
+                    placeholder="0x... endereço da carteira"
+                    required
+                  />
+                  <button type="button" id="web2NonceBtn" class="btn">Obter desafio</button>
+                  <input
+                    type="text"
+                    id="web2WalletSignature"
+                    placeholder="0x... assinatura (65 bytes)"
+                  />
+                  <button type="submit" class="btn primary">Vincular carteira</button>
+                </form>
+              </div>
+              <div class="card">
+                <h3>Saldo on-chain de EDU</h3>
+                <div id="web2OnchainBalance" class="big-number">0,00 EDU</div>
+                <p class="muted">
+                  Saldo do <code>EduToken.balanceOf</code> da carteira vinculada (resgate já
+                  liquidado).
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="tab-dashboard" class="panel">
+        <h2>Visão geral da rede</h2>
+        <div class="stats" id="statsRow"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Qualidade por professor</h3>
+            <div id="teacherQuality"></div>
+          </div>
+          <div class="card">
+            <h3>Módulos e aproveitamento</h3>
+            <div id="moduleStats"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GESTÃO -->
+      <section id="tab-gestao" class="panel">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Cadastrar escola <span class="role-tag owner">dono(a)</span></h3>
+            <form id="addSchoolForm" class="stack">
+              <input type="text" id="schoolAddr" placeholder="0x... endereço da escola" required />
+              <button type="submit" class="btn primary">Registrar escola</button>
+            </form>
+            <div class="list" id="schoolList"></div>
+          </div>
+          <div class="card">
+            <h3>Registrar professor <span class="role-tag school">escola</span></h3>
+            <form id="addTeacherForm" class="stack">
+              <input
+                type="text"
+                id="teacherAddr"
+                placeholder="0x... endereço do professor"
+                required
+              />
+              <button type="submit" class="btn primary">Registrar professor</button>
+            </form>
+            <div class="list" id="teacherList"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Registrar aluno <span class="role-tag">com responsável</span></h3>
+          <p class="muted">
+            Para participar (matricular, concluir e avaliar) o aluno precisa estar registrado sob um
+            responsável conhecido. Anti-sybil: cada responsável pode registrar até 3 alunos.
+          </p>
+          <form id="studentForm" class="stack">
+            <input type="text" id="studentAddr" placeholder="0x... endereço do aluno" required />
+            <input
+              type="text"
+              id="studentGuardian"
+              placeholder="0x... endereço do responsável (escola/professor/aluno)"
+              required
+            />
+            <button type="submit" class="btn primary">Registrar aluno</button>
+          </form>
+          <div class="list" id="studentList"></div>
+        </div>
+
+        <div class="card">
+          <h3>Criar módulo de aprendizado <span class="role-tag school">escola</span></h3>
+          <form id="moduleForm" class="row">
+            <input
+              type="text"
+              id="moduleTitle"
+              placeholder="Título do módulo (ex.: Matemática Básica)"
+              required
+            />
+            <select id="moduleTeacher"></select>
+            <button type="submit" class="btn primary">Criar módulo</button>
+          </form>
+          <div class="list" id="moduleList"></div>
+        </div>
+      </section>
+
+      <!-- MINHA TRILHA -->
+      <section id="tab-trilha" class="panel">
+        <div class="card">
+          <h3>Trilhas disponíveis</h3>
+          <div id="trilhaList"></div>
+        </div>
+        <div class="card">
+          <h3>Meus certificados</h3>
+          <div id="myCerts"></div>
+        </div>
+      </section>
+
+      <!-- QUALIDADE -->
+      <section id="tab-qualidade" class="panel">
+        <div class="card">
+          <h3>Avaliar qualidade do ensino (1 a 5)</h3>
+          <p class="muted">
+            Só é possível avaliar módulos que você concluiu. O registro é imutável e público.
+          </p>
+          <form id="assessForm" class="stack">
+            <select id="assessModule" required></select>
+            <div class="stars">
+              <label><input type="radio" name="rating" value="1" /> 1</label>
+              <label><input type="radio" name="rating" value="2" /> 2</label>
+              <label><input type="radio" name="rating" value="3" /> 3</label>
+              <label><input type="radio" name="rating" value="4" /> 4</label>
+              <label><input type="radio" name="rating" value="5" checked /> 5</label>
+            </div>
+            <textarea
+              id="assessComment"
+              rows="3"
+              placeholder="Comentário (fica gravado onchain)"
+            ></textarea>
+            <button type="submit" class="btn primary">Enviar avaliação</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Avaliações registradas (imutáveis)</h3>
+          <div id="assessList"></div>
+        </div>
+      </section>
+
+      <!-- CERTIFICADOS -->
+      <section id="tab-certificados" class="panel">
+        <div class="card">
+          <h3>Verificar certificado</h3>
+          <form id="verifyForm" class="row">
+            <input type="text" id="verifyStudent" placeholder="0x... endereço do aluno" required />
+            <input type="number" id="verifyModule" placeholder="ID do módulo" required />
+            <button type="submit" class="btn primary">Verificar</button>
+          </form>
+          <div id="verifyResult"></div>
+        </div>
+        <div class="card">
+          <h3>Due process de revogação</h3>
+          <p class="muted">
+            O certificado nunca é destruído — o status público muda. A escola do módulo solicita a
+            revogação (status <b>EM APELO</b>); o aluno/responsável pode apelar na janela de 7 dias;
+            após a janela a revogação é finalizada (status <b>REVOGADO</b>). Certificados com mais
+            de 365 dias ficam <b>EXPIRADOS</b>.
+          </p>
+          <form id="revokeForm" class="row">
+            <input type="text" id="revokeStudent" placeholder="0x... endereço do aluno" required />
+            <input type="number" id="revokeModule" placeholder="ID do módulo" required />
+            <button type="submit" class="btn primary">Solicitar revogação</button>
+          </form>
+          <form id="appealForm" class="row">
+            <input type="text" id="appealStudent" placeholder="0x... endereço do aluno" required />
+            <input type="number" id="appealModule" placeholder="ID do módulo" required />
+            <button type="submit" class="btn">Apelar (aluno/responsável)</button>
+          </form>
+          <form id="finalizeForm" class="row">
+            <input
+              type="text"
+              id="finalizeStudent"
+              placeholder="0x... endereço do aluno"
+              required
+            />
+            <input type="number" id="finalizeModule" placeholder="ID do módulo" required />
+            <button type="submit" class="btn">Finalizar revogação</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Certificados emitidos na rede</h3>
+          <div id="certList"></div>
+        </div>
+      </section>
+
+      <!-- EDU -->
+      <section id="tab-edu" class="panel">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Saldo EDU</h3>
+            <div id="eduBalance" class="big-number">0,00 EDU</div>
+            <p class="muted">
+              Ganhe recompensas ao concluir módulos. EDU é transferível entre carteiras.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Transferir EDU</h3>
+            <form id="eduForm" class="stack">
+              <input type="text" id="eduTo" placeholder="0x... carteira de destino" required />
+              <input type="number" id="eduAmount" placeholder="Quantidade de EDU" required />
+              <button type="submit" class="btn primary">Transferir</button>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Como funciona o incentivo</h3>
+          <div id="incentiveInfo"></div>
+        </div>
+        <div class="card">
+          <h3>Transferências recentes</h3>
+          <div id="eduLedger"></div>
+        </div>
+      </section>
+
+      <!-- AUDITORIA -->
+      <section id="tab-auditoria" class="panel">
+        <div class="card">
+          <h3>Auditoria onchain de ações sensíveis</h3>
+          <p class="muted">
+            Cadastro/remoção de escolas, professores, módulos, revogação de certificados e ajustes
+            de recompensa são gravados de forma imutável e pública — como o <code>AuditLog</code> de
+            um sistema de proteção em produção.
+          </p>
+          <div id="auditList"></div>
+        </div>
+      </section>
+
+      <!-- LEDGER -->
+      <section id="tab-ledger" class="panel">
+        <div class="card">
+          <h3>Registro público de eventos (rastreabilidade)</h3>
+          <p class="muted">
+            Cada ação da rede gera um registro público. Em produção, isto é gravado em bloco e é
+            imutável.
+          </p>
+          <div id="ledgerList"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+    <div id="backendOffline" class="offline-overlay hidden">
+      <div class="login-box">
+        <h3>Backend indisponível</h3>
+        <p class="muted">Não foi possível conectar à plataforma em localhost:3000.</p>
+        <button id="retryBackend" class="btn primary">Tentar novamente</button>
+      </div>
+    </div>
+    <footer>
+      EducaChain · MVP para ideathon UNICEF · contrato Solidity + testes em
+      <code>contracts/</code> e <code>test/</code>
+    </footer>
+
+    <script src="abi.js"></script>
+    <script>
+      window.WEB2_API_BASE = "http://localhost:3000";
+    </script>
+    <script src="app.js"></script>
+  </body>
+</html>

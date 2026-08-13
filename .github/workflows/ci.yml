@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile contracts
+        run: npm run compile
+
+      - name: Run contract tests
+        run: npm test
+
+      - name: Build and vet backend (Go)
+        working-directory: backend
+        run: |
+          go build -o /tmp/server.exe ./cmd/server
+          go vet ./...
+
+      - name: Run backend unit tests (Go)
+        working-directory: backend
+        run: go test ./internal/...
+
+      - name: Run frontend smoke test
+        run: npm run smoke
+
+      - name: Run Web2 smoke test
+        run: npm run smoke:web2
+
+      - name: Check formatting
+        run: npm run format:check
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: educachain
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d educachain"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile contracts
+        run: npm run compile
+
+      - name: Start Hardhat node (background)
+        run: |
+          npx hardhat node > /tmp/hardhat.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s -m 2 -X POST http://127.0.0.1:8545 -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' | grep -q "0x7a69"; then
+              echo "hardhat node pronto"
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Deploy contracts
+        id: deploy
+        run: |
+          npx hardhat run scripts/deploy.js --network localhost > /tmp/deploy.log 2>&1
+          cat /tmp/deploy.log
+          echo "EDUCACHAIN=$(grep -oP 'EducaChain implantado em: \K0x[0-9a-fA-F]+' /tmp/deploy.log)" >> "$GITHUB_OUTPUT"
+          echo "EDU_TOKEN=$(grep -oP 'EduToken implantado em: \K0x[0-9a-fA-F]+' /tmp/deploy.log)" >> "$GITHUB_OUTPUT"
+          echo "IDENTITY_REGISTRY=$(grep -oP 'IdentityRegistry implantado em: \K0x[0-9a-fA-F]+' /tmp/deploy.log)" >> "$GITHUB_OUTPUT"
+
+      - name: Run backend integration tests (full suite)
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/educachain?sslmode=disable
+          TEST_RPC_URL: http://127.0.0.1:8545
+          TEST_EDUCACHAIN_ADDRESS: ${{ steps.deploy.outputs.EDUCACHAIN }}
+          TEST_EDU_TOKEN_ADDRESS: ${{ steps.deploy.outputs.EDU_TOKEN }}
+          TEST_IDENTITY_REGISTRY_ADDRESS: ${{ steps.deploy.outputs.IDENTITY_REGISTRY }}
+          TEST_DIRECTOR_PRIVATE_KEY: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+          TEST_STUDENT_WALLET: "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
+        run: go test -p 1 ./internal/... -v

@@ -1,0 +1,16 @@
+[
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "topic", "type": "uint256" },
+      { "internalType": "uint256", "name": "scheme", "type": "uint256" },
+      { "internalType": "address", "name": "issuer", "type": "address" },
+      { "internalType": "bytes", "name": "signature", "type": "bytes" },
+      { "internalType": "bytes", "name": "data", "type": "bytes" },
+      { "internalType": "string", "name": "uri", "type": "string" }
+    ],
+    "name": "addClaim",
+    "outputs": [{ "internalType": "bytes32", "name": "", "type": "bytes32" }],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+]
