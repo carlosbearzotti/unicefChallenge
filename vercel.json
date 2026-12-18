@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "",
-  "buildCommand": "",
-  "outputDirectory": "frontend"
+  "installCommand": "echo 'Demo estatica: sem dependencias para instalar'",
+  "buildCommand": "rm -rf dist && mkdir -p dist && cp -R frontend/. dist/",
+  "outputDirectory": "dist"
 }
