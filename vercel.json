@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "echo 'Demo estatica: sem dependencias para instalar'",
-  "buildCommand": "rm -rf dist && mkdir -p dist && cp -R frontend/. dist/",
+  "buildCommand": "echo \"build em: $(pwd)\"; ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd); SRC=\"$ROOT/frontend\"; [ -f \"$SRC/index.html\" ] || SRC=\"$(pwd)\"; echo \"copiando de: $SRC\"; rm -rf /tmp/educachain-dist && mkdir -p /tmp/educachain-dist && cp \"$SRC\"/index.html \"$SRC\"/app.js \"$SRC\"/style.css \"$SRC\"/abi.js /tmp/educachain-dist/ && rm -rf dist && mkdir -p dist && cp -R /tmp/educachain-dist/. dist/ && ls -la dist",
   "outputDirectory": "dist"
 }
