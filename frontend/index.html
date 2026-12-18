@@ -566,6 +566,10 @@
     <script src="abi.js"></script>
     <script>
       window.WEB2_API_BASE = "http://localhost:3000";
+      // Fora do ambiente local (ex.: Vercel) ou com ?demo, usa o simulador em memória.
+      window.__APP_DEMO =
+        new URLSearchParams(location.search).has("demo") ||
+        !["localhost", "127.0.0.1", ""].includes(location.hostname);
     </script>
     <script src="app.js"></script>
   </body>

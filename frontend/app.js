@@ -818,7 +818,7 @@
   function renderWalletSelect() {
     const sel = $("wallet");
     sel.innerHTML = "";
-    Object.keys(ADDRS).forEach((a) => {
+    Object.values(ADDRS).forEach((a) => {
       const o = document.createElement("option");
       o.value = a;
       o.textContent = labelOf(a) + " · " + shortAddr(a);
@@ -2170,8 +2170,13 @@
 
   // ============================================================ INIT
   if (APP_DEMO) {
+    // Sem backend, a aba da plataforma Web2 fica vazia: abre direto no simulador.
+    const platformTab = document.querySelector('#demoTabBar [data-tab="plataforma"]');
+    if (platformTab) platformTab.remove();
     wire();
     renderAll();
+    const dashTab = document.querySelector('#demoTabBar [data-tab="dashboard"]');
+    if (dashTab) dashTab.click();
   } else if ($("demoTabBar")) {
     $("demoTabBar").classList.add("hidden");
   }
